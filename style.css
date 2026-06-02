@@ -1,0 +1,961 @@
+/* ==========================================================================
+   VARIÁVEIS GLOBAIS — SISTEMA VIVO
+   ========================================================================== */
+:root {
+    --bg:            #080808;
+    --surface:       #0e0e0e;
+    --border:        #1e1e1e;
+    --text:          #e8e8e0;
+    --text-dim:      #454540;
+    --text-mid:      #888880;
+    --accent:        #ff2d2d;
+    --accent-dim:    rgba(255, 45, 45, 0.15);
+    --accent-glow:   rgba(255, 45, 45, 0.4);
+    --green:         #39ff85;
+    --amber:         #ffb830;
+    --blue:          #3de8ff;
+
+    --font-display:  'Syne', sans-serif;
+    --font-mono:     'Share Tech Mono', monospace;
+    --font-body:     'DM Sans', sans-serif;
+
+    --transition:    0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+    --emocao-cor:    var(--accent);
+    --emocao-bg:     var(--accent-dim);
+}
+
+/* ==========================================================================
+   RESET + BASE
+   ========================================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+html, body {
+    height: 100%;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* overflow removido — puzzle 18 precisa que elementos fixed
+       fora da borda apareçam quando CSS zoom diminui */
+    overflow: clip; /* clip: impede scroll mas não bloqueia fixed */
+    position: relative;
+    transition: background-color 2s ease, color 1.5s ease;
+}
+
+.hidden { display: none !important; }
+
+/* ==========================================================================
+   CRT + RUÍDO
+   ========================================================================== */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.07) 2px,
+        rgba(0,0,0,0.07) 4px
+    );
+    z-index: 9000;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+
+.scanline {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.08) 50%);
+    background-size: 100% 4px;
+    z-index: 9001;
+    pointer-events: none;
+    animation: scanMove 8s linear infinite;
+}
+
+@keyframes scanMove {
+    from { background-position: 0 0; }
+    to   { background-position: 0 100vh; }
+}
+
+#noise-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 8999;
+    pointer-events: none;
+    opacity: 0.025;
+}
+
+/* ==========================================================================
+   MASCOTE — CANTO INFERIOR DIREITO
+   ========================================================================== */
+.entity-face {
+    position: fixed;
+    bottom: 28px;
+    right: 32px;
+    width: 52px;
+    height: 52px;
+    z-index: 8000;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.entity-face:hover { transform: scale(1.12); }
+
+.face-inner {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--emocao-cor);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: border-color 1s ease, box-shadow 1s ease;
+    box-shadow: 0 0 12px var(--emocao-bg);
+    position: relative;
+    overflow: hidden;
+}
+
+.face-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--emocao-bg);
+    transition: background 1s ease;
+    pointer-events: none;
+}
+
+.face-eyes {
+    display: flex;
+    gap: 10px;
+    position: relative;
+    z-index: 1;
+}
+
+.eye {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--emocao-cor);
+    display: block;
+    transition: background 1s ease, transform 0.3s ease, border-radius 0.3s ease, height 0.3s ease, width 0.3s ease;
+}
+
+.emocao-irritado .eye  { border-radius: 1px; transform: scaleX(1.4); }
+.emocao-cansado .eye   { height: 2px; transform: scaleY(0.4); }
+.emocao-triste .eye    { transform: translateY(2px); }
+.emocao-sincero .eye   { width: 8px; height: 8px; }
+
+.face-mouth {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--emocao-cor);
+    letter-spacing: 1px;
+    position: relative;
+    z-index: 1;
+    transition: color 1s ease;
+}
+
+/* ==========================================================================
+   BALÃO DE FALA
+   ========================================================================== */
+.speech-bubble {
+    position: fixed;
+    bottom: 92px;
+    right: 24px;
+    width: 240px;
+    background: var(--surface);
+    border: 1px solid var(--emocao-cor);
+    padding: 12px 32px 12px 14px;
+    z-index: 8500;
+    box-shadow: 0 0 0 1px var(--bg), 0 0 20px var(--emocao-bg);
+    animation: bubbleIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    transition: border-color 1s ease, box-shadow 1s ease;
+}
+
+@keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bubble-tail {
+    position: absolute;
+    bottom: -8px;
+    right: 18px;
+    width: 14px;
+    height: 8px;
+    background: var(--surface);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.bubble-text {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text);
+    line-height: 1.55;
+}
+
+.bubble-close {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 2px 4px;
+    line-height: 1;
+    transition: color 0.2s;
+    font-family: var(--font-mono);
+}
+.bubble-close:hover { color: var(--emocao-cor); }
+
+/* ==========================================================================
+   LANDING SCREEN
+   ========================================================================== */
+#landing-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100vh;
+    z-index: 1000;
+}
+
+.terminal-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    border: 1px solid var(--border);
+    padding: 52px 56px;
+    background: rgba(8,8,8,0.92);
+    position: relative;
+    max-width: 520px;
+    width: 90%;
+    text-align: center;
+}
+
+.terminal-box::before {
+    content: '// ACESSO RESTRITO';
+    position: absolute;
+    top: -10px;
+    left: 20px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    background: var(--bg);
+    padding: 0 8px;
+    letter-spacing: 2px;
+}
+
+.terminal-box::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 30%;
+    height: 2px;
+    background: var(--accent);
+}
+
+.landing-logo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.logo-bracket { color: var(--accent); font-size: 1.3em; font-weight: 400; line-height: 1; }
+
+.logo-text {
+    background: linear-gradient(90deg, var(--text) 60%, var(--text-mid));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.landing-sub {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.landing-warning {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    color: var(--text-mid);
+    line-height: 1.6;
+    max-width: 340px;
+}
+
+.landing-hint {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: #252520;
+    letter-spacing: 1px;
+    max-width: 340px;
+}
+
+.blink {
+    color: var(--accent);
+    animation: blink-anim 0.9s step-end infinite;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+@keyframes blink-anim { 50% { opacity: 0; } }
+
+/* ==========================================================================
+   APP CONTAINER
+   ========================================================================== */
+#app-container {
+    width: 92%;
+    max-width: 700px;
+    /* altura fixa para manter tudo dentro da caixa */
+    height: 560px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 36px 44px 28px;
+    border: 1px solid var(--border);
+    position: relative;
+    background: rgba(10,10,10,0.97);
+    backdrop-filter: blur(6px);
+    transition: border-color 1.5s ease, box-shadow 1.5s ease;
+    overflow: hidden; /* CRÍTICO — nada vaza para fora */
+}
+
+#app-container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: var(--emocao-cor);
+    opacity: 0.7;
+    transition: background 1.5s ease;
+    pointer-events: none;
+}
+
+#app-container::after {
+    content: attr(data-puzzle);
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   HEADER NARRATIVO
+   ========================================================================== */
+.narrative-header {
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
+.entidade-texto {
+    font-family: var(--font-display);
+    font-size: clamp(0.9rem, 1.8vw, 1.15rem);
+    font-weight: 400;
+    line-height: 1.65;
+    min-height: 4.5rem;
+    max-height: 5.5rem;
+    overflow: hidden;
+    color: var(--text);
+    transition: color 1.5s ease;
+    letter-spacing: 0.01em;
+}
+
+/* cursor piscante depois do texto */
+.entidade-texto::after {
+    content: '▮';
+    color: var(--emocao-cor);
+    animation: blink-anim 0.8s step-end infinite;
+    font-size: 0.75em;
+    margin-left: 3px;
+    transition: color 1.5s ease;
+}
+.entidade-texto.done::after { display: none; }
+
+.subtext {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    margin-top: 8px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* ==========================================================================
+   ZONA DE INTERAÇÃO — CORAÇÃO DO LAYOUT
+   ========================================================================== */
+.interaction-zone {
+    flex: 1;
+    /* CRÍTICO: position relative + overflow hidden = tudo dentro */
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    /* margem interna para que botões absolutos não encoste nas bordas */
+    padding: 8px;
+}
+
+/* ==========================================================================
+   BOTÕES
+   ========================================================================== */
+.btn-target {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--text-mid);
+    padding: 12px 26px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), box-shadow var(--transition);
+    overflow: hidden;
+    white-space: nowrap;
+    flex-shrink: 0;
+    /* CRÍTICO: z-index para ficar acima de outros elementos absolutos */
+    z-index: 10;
+}
+
+.btn-target::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--emocao-cor);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+    z-index: -1;
+}
+
+.btn-target:hover {
+    border-color: var(--emocao-cor);
+    color: var(--bg);
+    box-shadow: 0 0 14px var(--emocao-bg);
+}
+
+.btn-target:hover::before { transform: scaleX(1); }
+.btn-target:active { transform: scale(0.97); }
+
+.btn-start-main {
+    border-color: var(--accent);
+    font-size: 0.88rem;
+    padding: 15px 38px;
+    letter-spacing: 4px;
+    margin-top: 8px;
+}
+
+/* Botões que PRECISAM fugir ficam position:absolute dentro da interaction-zone */
+.btn-fuga {
+    position: absolute;
+    /* valores iniciais; JS vai sobrescrever */
+    left: 40%;
+    top: 35%;
+    transform: none;
+}
+
+/* ==========================================================================
+   INPUT
+   ========================================================================== */
+.input-custom {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--text-mid);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    padding: 8px 4px;
+    text-align: center;
+    outline: none;
+    width: 72%;
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+    transition: border-color 0.25s ease;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.input-custom:focus {
+    border-bottom-color: var(--emocao-cor);
+    box-shadow: 0 2px 0 0 var(--emocao-bg);
+}
+
+.input-custom::placeholder {
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-size: 0.78rem;
+}
+
+@keyframes pulseSenha {
+    0%,100% { border-bottom-color: var(--text-mid); }
+    50%      { border-bottom-color: var(--emocao-cor); }
+}
+
+/* ==========================================================================
+   PUZZLE 7 — BLOCO ARRASTÁVEL + SENHA
+   O truque: a interaction-zone já é position:relative e overflow:hidden.
+   O número fica centralizado na zona; o bloco cobre ele por cima.
+   ========================================================================== */
+.pista-escondida {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--accent);
+    letter-spacing: 6px;
+    z-index: 5;
+    pointer-events: none;
+    user-select: none;
+}
+
+.draggable-box {
+    position: absolute;
+    /* começa centralizado, cobrindo a pista */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 110px;
+    height: 70px;
+    background: hwb(0 6% 93%);
+    border: 2px dashed var(--accent);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: move;
+    z-index: 20;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    /* quando sendo arrastado, remove o transform */
+}
+
+.draggable-box:hover { border-color: var(--amber); }
+
+/* input do puzzle 7 — fica na parte de baixo */
+.input-puzzle7 {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+}
+
+/* ==========================================================================
+   PUZZLE 3 — TEXTO INVISÍVEL
+   ========================================================================== */
+.invisible-text {
+    opacity: 0.03;
+    color: var(--text);
+    cursor: text;
+    user-select: text !important;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    border: 1px dashed rgba(255,255,255,0.04);
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 10;
+}
+
+.invisible-text::selection {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ==========================================================================
+   PUZZLE 8 — POPUP
+   ========================================================================== */
+.custom-popup {
+    position: absolute;
+    width: 270px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--emocao-cor);
+    text-align: center;
+    z-index: 100;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+    /* centralizado por padrão */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.custom-popup p {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   PUZZLE 13 — SEQUÊNCIA DE MEMÓRIA (novo, substitui clone)
+   ========================================================================== */
+.memoria-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 220px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 10;
+}
+
+.memoria-cel {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    user-select: none;
+}
+
+.memoria-cel:hover   { border-color: var(--text-mid); }
+.memoria-cel.aceso   { background: var(--emocao-cor); border-color: var(--emocao-cor); color: var(--bg); }
+.memoria-cel.errado  { background: #3a0000; border-color: var(--accent); }
+.memoria-cel.certo   { background: rgba(57,255,133,0.15); border-color: var(--green); }
+
+/* ==========================================================================
+   CAPTCHA MUTANTE (puzzle 15)
+   ========================================================================== */
+.captcha-container {
+    background: #0c0c0c;
+    border: 1px solid var(--border);
+    padding: 14px 30px;
+    font-size: 1.9rem;
+    letter-spacing: 8px;
+    font-weight: bold;
+    color: var(--text-mid);
+    font-family: var(--font-mono);
+    margin-bottom: 20px;
+    text-decoration: line-through;
+    font-style: italic;
+    user-select: none;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.captcha-container::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,45,45,0.04) 50%, transparent);
+    animation: captchaGlitch 3s ease infinite;
+    pointer-events: none;
+}
+
+@keyframes captchaGlitch {
+    0%,100% { transform: translateX(-100%); }
+    50%      { transform: translateX(100%); }
+}
+
+.captcha-counter { display: none !important; }
+
+/* ==========================================================================
+   STATUS BAR
+   ========================================================================== */
+.status-bar {
+    margin-top: 16px;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    gap: 10px;
+}
+
+.status-text {
+    flex-shrink: 0;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.progress-container {
+    flex: 1;
+    height: 2px;
+    background: #111;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--emocao-cor);
+    transition: width 0.6s ease, background 1.5s ease;
+    position: relative;
+}
+
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0;
+    width: 30px; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: progressShine 2s ease infinite;
+}
+
+@keyframes progressShine {
+    0%,100% { opacity: 0; }
+    50%     { opacity: 1; }
+}
+
+.emocao-label {
+    flex-shrink: 0;
+    color: var(--emocao-cor);
+    transition: color 1.5s ease;
+    font-size: 0.58rem;
+    letter-spacing: 2px;
+}
+
+/* ==========================================================================
+   FASES EMOCIONAIS
+   ========================================================================== */
+body.emocao-provocador  { --emocao-cor: #ff2d2d; --emocao-bg: rgba(255,45,45,0.1); }
+body.emocao-brincalhao  { --emocao-cor: #ffb830; --emocao-bg: rgba(255,184,48,0.1); }
+body.emocao-competitivo { --emocao-cor: #ff7b00; --emocao-bg: rgba(255,123,0,0.1); }
+body.emocao-irritado    { --emocao-cor: #ff1a1a; --emocao-bg: rgba(255,26,26,0.15); }
+body.emocao-cansado     { --emocao-cor: #6a6a6a; --emocao-bg: rgba(106,106,106,0.1); }
+body.emocao-defensivo   { --emocao-cor: #8844ff; --emocao-bg: rgba(136,68,255,0.1); }
+body.emocao-vulneravel  { --emocao-cor: #3de8ff; --emocao-bg: rgba(61,232,255,0.08); }
+body.emocao-triste      { --emocao-cor: #4488ff; --emocao-bg: rgba(68,136,255,0.08); }
+body.emocao-sincero     { --emocao-cor: #39ff85; --emocao-bg: rgba(57,255,133,0.08); }
+body.emocao-arrogante   { --emocao-cor: #ff2d2d; --emocao-bg: rgba(255,45,45,0.18); }
+body.emocao-arrogante #app-container { border-color: rgba(255,45,45,0.4); }
+body.emocao-empatico    { --emocao-cor: #39ff85; --emocao-bg: rgba(57,255,133,0.12); }
+body.emocao-empatico #app-container  { border-color: rgba(57,255,133,0.3); }
+
+/* ==========================================================================
+   SHAKE / ERRO
+   ========================================================================== */
+.shake { animation: errShake 0.3s ease-in-out; }
+
+@keyframes errShake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-6px) rotate(-0.3deg); }
+    40%     { transform: translateX(6px)  rotate(0.3deg); }
+    60%     { transform: translateX(-4px); }
+    80%     { transform: translateX(4px); }
+}
+
+/* ==========================================================================
+   OVERLAY DE ERRO + RISADAS
+   ========================================================================== */
+.overlay-erro-sistema {
+    position: fixed;
+    inset: 0;
+    background: rgba(6,0,0,0.97);
+    z-index: 99990;
+    overflow: hidden;
+}
+
+.msg-erro-sistema {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2.5vw, 1.5rem);
+    font-weight: 700;
+    text-align: center;
+    width: 80%;
+    max-width: 580px;
+    letter-spacing: 2px;
+    z-index: 100001;
+    animation: pulseText 0.4s infinite alternate;
+}
+
+@keyframes pulseText {
+    0%   { letter-spacing: 2px; }
+    100% { letter-spacing: 5px; }
+}
+
+.risada-stream {
+    position: absolute;
+    top: -500px;
+    color: rgba(255,45,45,0.4);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: bold;
+    line-height: 1.3;
+    white-space: pre;
+    pointer-events: none;
+    animation: quedaRisada 1.8s linear infinite;
+}
+
+@keyframes quedaRisada {
+    0%   { top: -500px; opacity: 1; }
+    100% { top: 110vh;  opacity: 0; }
+}
+
+/* ==========================================================================
+   FLASH UNDERTALE
+   ========================================================================== */
+.flash-undertale {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 999999;
+    opacity: 0;
+    pointer-events: none;
+    animation: flashAnim 1.3s ease-out forwards;
+}
+
+@keyframes flashAnim {
+    0%  { opacity: 0; }
+    15% { opacity: 1; }
+    100%{ opacity: 1; }
+}
+
+/* ==========================================================================
+   ESTADO FINAL
+   ========================================================================== */
+.vulneravel-final {
+    border-color: #1a1a1a !important;
+    background-color: #040404 !important;
+}
+
+/* ==========================================================================
+   UTILITÁRIOS INLINE
+   ========================================================================== */
+.contador-erros {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    transition: color 0.3s;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+
+.dica-empatica {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: transparent;
+    text-align: center;
+    letter-spacing: 1px;
+    margin-top: 10px;
+    opacity: 0;
+    transition: opacity 2s ease, color 2s ease;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+}
+.dica-empatica.visivel {
+    opacity: 1;
+    color: rgba(57,255,133,0.4);
+}
+
+.historico-fake {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-align: left;
+    width: 75%;
+    min-height: 48px;
+    max-height: 80px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+    border-left: 1px solid #1e1e1e;
+    padding-left: 10px;
+    line-height: 1.7;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.eco-display {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    letter-spacing: 6px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    min-height: 28px;
+    text-transform: uppercase;
+    transition: color 0.5s ease;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.devtools-hint {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: #1e1e1e;
+    margin-top: 18px;
+    letter-spacing: 1px;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+}
+
+/* puzzle 18 scroll */
+.interaction-zone.scroll-lateral {
+    overflow-x: scroll;
+    overflow-y: hidden;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 0;
+}
