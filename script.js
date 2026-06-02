@@ -1162,7 +1162,7 @@ window.setupPuzzle18 = function() {
 // A cada sessão uma palavra diferente é escolhida como "verdade do espelho".
 // ==========================================================================
 window.setupPuzzle19 = function() {
-    digitar(txtEntidade, "Cada sinal que você envia passa por um filtro de distorção crescente. O que você escreve chega ao outro lado levemente corrompido... mas há uma palavra que o espelho não consegue torcer. Descubra o que o eco finalmente mostrará.");
+    digitar(txtEntidade, "O espelho mentiroso bloqueou a entrada. Para burlar o filtro, primeiro você precisa inverter o próprio eco para abrir o canal. Só então a palavra real poderá ser limpa e aceita.");
 
     // Pool de palavras possíveis — escolhe uma aleatoriamente por sessão
     const POOL = ['SISTEMA','BARREIRA','NUCLEO','ACESSO','CIFRADO','VETORES','MEMORIA','DOMINIO','LACRADO','SEGREDO'];
